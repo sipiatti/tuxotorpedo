@@ -7,6 +7,7 @@ import pygame
 
 from tuxotorpedo import app as A
 from tuxotorpedo import engine as E
+from tuxotorpedo.engine import COLS, VIEW_ROWS
 from tuxotorpedo.i18n import S, set_lang
 
 
@@ -317,6 +318,37 @@ class TestApp(unittest.TestCase):
         self.assertTrue(g.ships[0].sunk)
         self.assertEqual((g.status, g.y), ("level_won", g.length - 1))
         self.assertIsInstance(p.overlay, A.LevelOverlay)
+
+
+    def test_auto_sail_draws_water_everywhere(self):
+        """While the ship sails into the finish by itself, no board cell stays blank (white card background)."""
+        n = len(range(4, A.T - 4, 4))
+        for back in (4, 6):
+            g = E.Game("easy", "expedition", seed=4)
+            g.start_level()
+            for sh in g.ships:
+                sh.hp = {k: 0 for k in sh.hp}
+            g.y = g.length - back
+            g.update_radar()
+            play = self.play(g)
+            frames = 0
+            while frames < 240:
+                run(self.app, 3)
+                frames += 3
+                if play.overlay is not None:      # the harbor summary covers the board
+                    break
+                surf = self.app.screen
+                for row in range(VIEW_ROWS):
+                    for col in range(COLS):
+                        # a blank (undrawn) cell is the pure white card background over nearly the whole tile;
+                        # the finish line's checker squares are white only in part of the tile
+                        white = 0
+                        for dy in range(4, A.T - 4, 4):
+                            for dx in range(4, A.T - 4, 4):
+                                c = surf.get_at((A.BX + col * A.T + dx, A.BY + row * A.T + dy))
+                                white += c[0] > 245 and c[1] > 245 and c[2] > 245
+                        self.assertLess(white, 0.8 * n * n,
+                                        f"blank cell at view row {row}, col {col}, frame {frames}, scroll {play.scroll}")
 
     def test_buoy_in_app_holds_position_and_enemies_fire(self):
         g = fixed_game(ships=[([(0, 2)], False)])

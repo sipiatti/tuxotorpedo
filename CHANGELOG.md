@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.1.0 – 2026-12-13
+- Fixed: while the ship sailed into the finish by itself, the cells scrolling in at the bottom of the board stayed blank (white); they now show water.
 - Enemy accuracy raised on both difficulties, Hard clearly more than Easy (Hard base 50%, Easy 33%). Both start with 10 armor; Hard gets more harbor repair (+9) and starting coins (80).
 - Reaction volley: on the early levels (Easy 1–4, Hard 1–3) a newly spotted enemy ship fires back at once, even if the revealing shot sank it, so early levels are no longer damage-free.
 - Balance tuned with a stronger autoplay bot.

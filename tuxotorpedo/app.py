@@ -1037,7 +1037,10 @@ class PlayScene(Scene):
         clip = surf.get_clip()
         surf.set_clip(BOARD.move(ox, 0))
         vb = g.view_bottom
-        rows = range(vb - 1, vb + VIEW_ROWS + 1)
+        # while the view slides (scroll > 0) lower rows come into sight at the bottom: draw them too,
+        # otherwise they stay blank (white) during the auto-sail into the finish
+        top = vb - self.scroll
+        rows = range(math.floor(top) - 1, vb + VIEW_ROWS + 1)
         aim_cells = set()
         if not self.busy() and g.phase == "aim" and g.status == "playing":
             tgt = self.typed_target() or (self.hover_cell if self.hover_cell and g.in_view(self.hover_cell) else None)
