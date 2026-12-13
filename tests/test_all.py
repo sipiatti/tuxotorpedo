@@ -176,7 +176,7 @@ class TestRules(unittest.TestCase):
 
     def test_more_enemies_early(self):
         self.assertGreaterEqual(len(E.Game("easy", seed=1).ships), 4)
-        self.assertGreaterEqual(len(E.Game("hard", seed=1).ships), 5)
+        self.assertGreaterEqual(len(E.Game("hard", seed=1).ships), 4)
         self.assertGreaterEqual(len(E.Game("easy", seed=1, start_level=8).ships), 9)
 
     def test_auto_finish_rules(self):
@@ -384,6 +384,45 @@ class TestApp(unittest.TestCase):
         run(self.app, 3)
 
 
+class TestAccuracy(unittest.TestCase):
+    def test_accuracy_raised_and_hard_sharper(self):
+        e, h = E.DIFF["easy"], E.DIFF["hard"]
+        self.assertGreaterEqual(e["acc"], 0.30)
+        self.assertGreater(h["acc"], e["acc"])
+        self.assertLess(h["acc_dist"], e["acc_dist"])
+        g = E.Game("hard", seed=1)
+        s = g.ships[0]
+        self.assertLessEqual(g.accuracy(s, True), h["acc_cap"])
+        near = min(g.ships, key=lambda t: t.distance(g.pos))
+        near.cells = [(g.x, g.y + 1)] + near.cells[1:]
+        near.hp = {f"{c[0]},{c[1]}": near.cell_hp for c in near.cells}
+        self.assertGreater(g.accuracy(near, True), g.accuracy(near, False))
+
+    def test_hard_armor_not_above_easy_and_reaction(self):
+        self.assertLessEqual(E.DIFF["hard"]["armor"], E.DIFF["easy"]["armor"])
+        self.assertGreaterEqual(E.DIFF["hard"]["acc"], 0.50)
+        self.assertEqual(E.REACT_LEVELS["easy"], 4)
+        self.assertEqual(E.REACT_LEVELS["hard"], 3)
+        # a newly revealed ship fires a reaction volley on level 1
+        for diff in ("easy", "hard"):
+            g = E.Game(diff, seed=3)
+            g.start_level()
+            s0 = min(g.ships, key=lambda t: min(c[1] for c in t.cells))
+            for c in s0.cells:
+                g.seen.add(c)
+            known = {id(s) for s in g.ships if s is not s0 and g.known_enemy(s)}
+            ev = g.reaction_fire(known)
+            self.assertTrue(any(e.get("reaction") for e in ev), diff)
+        # not after the early levels
+        g = E.Game("hard", seed=3)
+        g.start_level()
+        g.level = 4
+        for s0 in g.ships:
+            for c in s0.cells:
+                g.seen.add(c)
+        self.assertEqual(g.reaction_fire(set()), [])
+
+
 class TestAutoplay(unittest.TestCase):
     def test_expedition_balance(self):
         import sys
@@ -392,7 +431,8 @@ class TestAutoplay(unittest.TestCase):
         import simulate
         easy = [simulate.play_game("easy", s) for s in range(40)]
         hard = [simulate.play_game("hard", s) for s in range(40)]
-        self.assertGreaterEqual(sum(r["won"] for r in easy), 28)      # Easy: comfortably winnable
+        self.assertGreaterEqual(sum(r["won"] for r in easy), 20)      # strong bot: Easy ~70% of expeditions
+        self.assertLessEqual(sum(r["won"] for r in hard), 16)         # strong bot: Hard ~15-25%
         self.assertLess(sum(r["won"] for r in hard), sum(r["won"] for r in easy))
         self.assertTrue(all(r["reached"] >= 2 for r in easy))
 

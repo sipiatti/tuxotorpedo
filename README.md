@@ -33,7 +33,7 @@ Egy kör:
 ```
 python3 -m tuxotorpedo            # --mute, --fullscreen, --lang en
 python3 -m unittest discover -s tests -t .
-python3 tools/simulate.py 300     # egyensúly-szimuláció
+python3 tools/simulate.py 100     # egyensúly-szimuláció (erős gépi játékos)
 python3 tools/screenshots.py DIR  # képernyőképek
 ```
 

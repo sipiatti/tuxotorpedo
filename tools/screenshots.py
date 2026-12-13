@@ -48,12 +48,12 @@ def midgame(app, seed=5, level=4, turns=9, diff="easy"):
     for _ in range(turns):
         if g.status != "playing":
             break
-        w, c = simulate.choose_shot(g, rng)
+        w, c = simulate.plan_turn(g)
         if w and w != "buoy":
             g.fire(w, c)
         else:
             g.skip_shot()
-        g.move(simulate.choose_move(g, rng))
+        g.move(simulate.choose_move(g))
     play = A.PlayScene(app, g)
     app.goto(play)
     run(app, 30)

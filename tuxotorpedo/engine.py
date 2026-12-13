@@ -14,6 +14,12 @@ VIEW_BEHIND = 1                    # rows of the viewport below the ship (ship s
 EXPEDITION_LEVELS = 8
 LANES = "ABCDE"
 
+# difficulty knobs for the enemy fleet
+FLEET_EXTRA = {"easy": 0, "hard": 0}           # extra enemy ships per level
+RANGE_BONUS = {"easy": 0, "hard": 0}           # added to every enemy gun range
+FIRST_VOLLEY = {"easy": 1.0, "hard": 1.0}      # chance that a newly revealed ship fires back at once
+REACT_LEVELS = {"easy": 4, "hard": 3}          # reaction volleys only up to this level
+REACT_ACC = {"easy": 0.32, "hard": 0.55}       # reaction hit chance (no distance penalty: it shoots when spotted)
 # enemy classes: size -> (key, gun range, shell strength, [unused: every ship fires every turn])
 KINDS = {1: ("patrol", 2, 1, 2), 2: ("destroyer", 3, 1, 2), 3: ("cruiser", 3, 1, 3), 4: ("battleship", 4, 2, 3)}
 
@@ -26,8 +32,8 @@ REPAIR_AMOUNT = 2
 
 DIFF = {
     #             armor radar coins  inventory                  accuracy  +acc/level  lives  harbor repair  extra track
-    "easy": dict(armor=10, radar=3, coins=50, inv={"heavy": 1, "buoy": 1}, acc=0.22, acc_lvl=0.010, lives=4, repair=3, extra=0),
-    "hard": dict(armor=9, radar=2, coins=45, inv={"buoy": 1}, acc=0.22, acc_lvl=0.010, lives=2, repair=4, extra=0),
+    "easy": dict(armor=10, radar=3, coins=50, inv={"heavy": 1, "buoy": 1}, acc=0.33, acc_lvl=0.015, acc_dist=0.04, acc_cap=0.90, lives=4, repair=3, extra=0),
+    "hard": dict(armor=10, radar=2, coins=80, inv={"buoy": 1}, acc=0.50, acc_lvl=0.0, acc_dist=0.03, acc_cap=0.90, lives=2, repair=9, extra=0),
 }
 DIRS = {"left": -1, "up": 0, "right": 1}
 
@@ -81,7 +87,9 @@ class Ship:
 
     @property
     def gun_range(self) -> int:
-        return KINDS[self.size][1]
+        return KINDS[self.size][1] + RANGE_BONUS[self.difficulty_hint]
+
+    difficulty_hint = "easy"
 
     @property
     def reload(self) -> int:
@@ -118,7 +126,7 @@ class Ship:
 
 
 def fleet_sizes(level: int, difficulty: str, length: int, rng: random.Random) -> list:
-    n = max(4, round((length - 6) / 4.5) + 1) + (1 if difficulty == "hard" else 0)
+    n = max(4, round((length - 6) / 4.5) + 1) + (FLEET_EXTRA[difficulty])
     max_size = min(4, 2 + level // 2)
     weights = {1: 3, 2: 4, 3: 3 if level >= 2 else 0, 4: 2 if level >= 4 else 0}
     sizes = []
@@ -181,6 +189,8 @@ def generate_fleet(level: int, difficulty: str, length: int, rng: random.Random)
                 ok = False
                 break
         if ok and path_exists(blocked, length):
+            for sh in ships:
+                sh.difficulty_hint = difficulty
             return ships
     return []
 
@@ -297,7 +307,7 @@ class Game:
         return weapon == "torpedo" or self.inventory.get(weapon, 0) > 0
 
     def fire(self, weapon: str, target) -> list:
-        """Player action of the aim phase. Returns events; the buoy does not use up the shot."""
+        """Player action of the aim phase. Returns events; the buoy uses up the shot and anchors the ship."""
         target = tuple(target)
         if self.status != "playing" or self.phase != "aim" or not self.in_view(target) or not self.can_use(weapon):
             return []
@@ -305,11 +315,13 @@ class Game:
             self.inventory[weapon] -= 1
         cells = self.pattern(weapon, target)
         if weapon == "buoy":
+            known_before = {id(s) for s in self.ships if self.known_enemy(s)}
             for c in cells:
                 self.seen.add(c)
             self.phase = "move"
             self.anchored = True          # deploying the buoy is the turn's shot and the ship stays put
-            return [{"type": "buoy", "target": target, "cells": cells}]
+            return [{"type": "buoy", "target": target, "cells": cells}] + self.reaction_fire(known_before)
+        known_before = {id(s) for s in self.ships if self.known_enemy(s)}
         dmg = 2 if weapon == "heavy" else 1
         self.shots_fired += 1
         results = []
@@ -338,7 +350,9 @@ class Game:
             else:
                 results.append({"cell": c, "result": "hit" if s.hp[key] <= 0 else "dent"})
         self.phase = "move"
-        return [{"type": "shot", "weapon": weapon, "target": target, "results": results}]
+        events = [{"type": "shot", "weapon": weapon, "target": target, "results": results}]
+        events += self.reaction_fire(known_before)
+        return events
 
     def skip_shot(self):
         if self.status == "playing" and self.phase == "aim":
@@ -376,6 +390,7 @@ class Game:
                 return []
             self.x, self.y = dest
             events.append({"type": "move", "dir": direction, "to": dest})
+        known_before = {id(s) for s in self.ships if self.known_enemy(s)}
         self.update_radar()
         self.turn += 1
         self.phase = "aim"
@@ -383,16 +398,18 @@ class Game:
         if self.y >= self.length - 1:
             events += self.finish_level()
             return events
-        events += self.enemy_fire()
+        events += self.reaction_fire(known_before)
+        if self.status == "playing":
+            events += self.enemy_fire()
         return events
 
     # ------------------------------------------------------------ enemies
     def accuracy(self, s: Ship, known_before: bool) -> float:
         cfg = DIFF[self.difficulty]
-        acc = cfg["acc"] + cfg["acc_lvl"] * (self.level - 1) - 0.05 * (s.distance(self.pos) - 1)
+        acc = cfg["acc"] + cfg["acc_lvl"] * (self.level - 1) - cfg["acc_dist"] * (s.distance(self.pos) - 1)
         if not known_before:
             acc *= 0.5                   # shooting out of the fog: aimed at a guess
-        return max(0.1, min(0.85, acc))
+        return max(0.1, min(cfg["acc_cap"], acc))
 
     def shell(self, s: Ship) -> int:
         base = KINDS[s.size][2]
@@ -401,6 +418,43 @@ class Game:
         if self.level > EXPEDITION_LEVELS + 2 and s.size >= 2:
             base += 1                    # endless depths
         return base
+
+    def reaction_fire(self, known_before: set) -> list:
+        """Ships just revealed by this shot may fire back at once (a reaction volley)."""
+        chance = FIRST_VOLLEY[self.difficulty]
+        if chance <= 0 or self.status != "playing" or self.level > REACT_LEVELS[self.difficulty]:
+            return []
+        rng = self.rng("react")
+        events = []
+        for s in self.ships:
+            if id(s) in known_before or not any(c in self.seen for c in s.cells):
+                continue
+            if not any(self.in_view(c) for c in s.cells):
+                continue
+            if rng.random() >= chance:
+                continue
+            gun = min(s.cells, key=lambda c: cheb(c, self.pos))
+            hit = rng.random() < REACT_ACC[self.difficulty]
+            ev = {"type": "enemy_fire", "from": gun, "kind": s.kind, "hit": hit, "fog": False, "reaction": True}
+            if hit:
+                dmg = self.shell(s)
+                ev["damage"] = dmg
+                self.hits_taken += 1
+                self.level_damage += dmg
+                if self.armor <= 0:
+                    ev["sunk_player"] = True
+                    events.append(ev)
+                    self.status = "lost"
+                    self.lives = max(0, self.lives - 1)
+                    break
+                self.armor = max(0, self.armor - dmg)
+                ev["target"] = self.pos
+            else:
+                opts = [(self.x + dx, self.y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                        if (dx or dy) and 0 <= self.x + dx < COLS and self.y + dy >= 0 and not self.blocked((self.x + dx, self.y + dy))]
+                ev["target"] = rng.choice(opts) if opts else self.pos
+            events.append(ev)
+        return events
 
     def enemy_fire(self) -> list:
         rng = self.rng("fire")
@@ -552,6 +606,8 @@ class Game:
             raise ValueError("bad save")
         g.inventory = {w: int(d["inventory"].get(w, 0)) for w in WEAPONS if w != "torpedo"}
         g.ships = [Ship.from_dict(s) for s in d["ships"]]
+        for sh in g.ships:
+            sh.difficulty_hint = g.difficulty
         g.seen = {tuple(c) for c in d["seen"]}
         g.marks = dict(d["marks"])
         g.checkpoint = d.get("checkpoint")
