@@ -1,0 +1,21 @@
+Package: tuxotorpedo
+Version: @VERSION@
+Architecture: all
+Maintainer: @MAINTAINER@
+Installed-Size: @INSTALLED_SIZE@
+Depends: python3 (>= 3.10), python3-pygame (>= 2.1)
+Section: games
+Priority: optional
+Homepage: https://github.com/sipiatti/tuxotorpedo
+Description: penguin battleship adventure with radar fog and a shipyard
+ TuxoTorpedo Advanced is a souped-up battleship game: Tux sails up a long,
+ narrow sea lane that is only visible through a scrolling window and the
+ ship's radar. Every turn you fire one shot (click a cell or type a
+ coordinate such as C5), then the ship advances or sidesteps, and every
+ enemy ship still afloat within range fires back.
+ .
+ Sink ships for coins (armored ships need two hits) and spend them in the
+ shipyard between levels: heavy torpedoes, salvos, depth charges, radar
+ buoys, repairs and hull and radar upgrades. Eight-level Expedition and
+ Endless mode, Easy and Hard, records, exact resume of an unfinished
+ level, sound effects and music. Hungarian and English interface.

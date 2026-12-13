@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=TuxoTorpedo Advanced
+GenericName=Pingvines torpedójáték
+Comment=Hajózz el a kikötőig a radarködben: lőj, haladj, vásárolj a boltban – és ne süllyedj el!
+Exec=tuxotorpedo
+Icon=tuxotorpedo
+Terminal=false
+Categories=Game;StrategyGame;
+Keywords=torpedó;hajó;csatahajó;radar;pingvin;battleship;penguin;

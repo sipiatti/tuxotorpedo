@@ -1,0 +1,10 @@
+# The game bundles its own OFL font (Baloo 2); the game loads it from its own directory.
+tuxotorpedo: font-in-non-font-package [usr/share/tuxotorpedo/tuxotorpedo/assets/fonts/*]
+tuxotorpedo: font-outside-font-dir [usr/share/tuxotorpedo/tuxotorpedo/assets/fonts/*]
+# The OFL licence text is kept next to the bundled fonts, as the OFL requires it to travel with the fonts.
+tuxotorpedo: package-contains-documentation-outside-usr-share-doc [usr/share/tuxotorpedo/tuxotorpedo/assets/fonts/OFL.txt]
+# The real launcher is /usr/games/tuxotorpedo; /usr/bin/tuxotorpedo is only a compatibility symlink
+# so the command works even where /usr/games is not on PATH.
+tuxotorpedo: package-section-games-but-has-usr-bin
+# Python package directory inside the private module dir (/usr/share/<pkg>/<pkg>/), the usual layout.
+tuxotorpedo: repeated-path-segment tuxotorpedo [usr/share/tuxotorpedo/tuxotorpedo/]

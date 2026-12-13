@@ -1,0 +1,4 @@
+-r requirements.txt
+cairosvg     # only for tools/make_assets.py
+numpy        # only for tools/make_sounds.py (plus ffmpeg with libvorbis)
+# tests: python3 -m unittest (standard library, no extra package)

@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tuxotorpedo"
+version = "0.1.0"
+description = "TuxoTorpedo Advanced – pingvines, felturbózott torpedó / a souped-up penguin battleship"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Siposs Attila", email = "sipiatti@gmail.com" }]
+dependencies = ["pygame>=2.1"]
+
+[project.optional-dependencies]
+dev = ["cairosvg", "numpy"]
+
+[project.scripts]
+tuxotorpedo = "tuxotorpedo.app:main"
+
+[tool.setuptools]
+packages = ["tuxotorpedo"]
+
+[tool.setuptools.package-data]
+tuxotorpedo = ["assets/fonts/*", "assets/icons/*.png", "assets/penguins/*.png", "assets/svg/*.svg",
+               "assets/sounds/*.wav", "assets/music/*.ogg"]

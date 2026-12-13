@@ -1,0 +1,61 @@
+.TH TUXOTORPEDO 6 "2026-12-13" "tuxotorpedo @VERSION@" "Games"
+.SH NAME
+tuxotorpedo \- penguin battleship adventure with radar fog and a shipyard
+.SH SYNOPSIS
+.B tuxotorpedo
+.RB [ \-\-fullscreen ]
+.RB [ \-\-mute ]
+.RB [ \-\-lang " hu|en" ]
+.RB [ \-\-version ]
+.RB [ \-h | \-\-help ]
+.SH DESCRIPTION
+.B tuxotorpedo
+(TuxoTorpedo Advanced) is a souped-up battleship game. Tux sails up a long sea
+track five lanes wide (A to E); the screen shows a scrolling window of five by
+seven cells. Each turn you fire one shot into the window (click a cell, or type
+a coordinate such as C5 and press Enter), then the ship advances one row,
+straight or sidestepping left or right, and finally every enemy ship that is
+still afloat and has you within gun range fires back.
+.PP
+The radar sees a few cells around the ship; the rest is fog where you can only
+fire blind. Armored ships need two hits per cell. Sunk ships pay coins that are
+spent in the shipyard between levels (heavy torpedo, salvo, depth charge, radar
+buoy, repairs, hull and radar upgrades). A radar buoy uses up the turn's shot
+and the ship stays at anchor. When the finish line is in view and no enemy is
+left ahead, the ship sails into the harbor by itself.
+.PP
+Easy gives four attempts for the whole expedition, Hard two. The interface is
+Hungarian or English.
+.SH OPTIONS
+.TP
+.B \-\-fullscreen
+Start in fullscreen mode.
+.TP
+.B \-\-mute
+Do not open the audio device (no music, no sound effects).
+.TP
+.BI \-\-lang " hu|en"
+Choose the interface language.
+.TP
+.B \-\-version
+Print the version and exit.
+.TP
+.BR \-h ", " \-\-help
+Show a short help and exit.
+.SH KEYS
+Letter A-E and digit 1-7 then Enter fire at a cell; 1-5 or Tab select the weapon;
+the arrow keys sail; Space holds fire or stays at anchor; P or Esc pause
+(the game is saved and can be resumed exactly); M and S toggle music and sounds;
+F11 toggles fullscreen.
+.SH FILES
+.TP
+.I ~/.local/share/tuxotorpedo/progress.json
+Settings, records and the saved game (or
+.IR $XDG_DATA_HOME/tuxotorpedo ,
+or
+.IR $TUXOTORPEDO_DATA_DIR ).
+.SH AUTHOR
+Siposs Attila <sipiatti@gmail.com>
+.SH LICENSE
+MIT (Expat); artwork and audio CC0 1.0; the bundled font is under the
+SIL Open Font License 1.1.

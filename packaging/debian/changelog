@@ -1,0 +1,13 @@
+tuxotorpedo (0.1.0) unstable; urgency=medium
+
+  * Initial release: a souped-up penguin battleship game. Tux sails up a long
+    5-lane sea track seen through a scrolling 5x7 window and a radar fog,
+    fires one shot per turn (mouse or typed coordinates such as C5), then
+    advances straight or sidesteps while every enemy ship still afloat in
+    range fires back. Armored ships, coins, a shipyard between levels
+    (heavy torpedo, salvo, depth charge, radar buoy, repairs, hull and radar
+    upgrades), Expedition (8 levels) and Endless mode, Easy and Hard with
+    expedition-wide attempts, records, mid-level resume, automatic sailing
+    into the harbor when the way is clear. Hungarian and English interface.
+
+ -- Siposs Attila <sipiatti@gmail.com>  Sun, 13 Dec 2026 14:30:00 +0100
